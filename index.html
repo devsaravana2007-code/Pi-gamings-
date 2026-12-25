@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Rubik's Cube</title>
+    <style>
+        :root {
+            --bg: #1a1a2e;
+            --surface: rgba(30, 30, 50, 0.75);
+            --surface2: rgba(40, 40, 65, 0.7);
+            --text: #e0e0e0;
+            --text2: #b0b0c0;
+            --accent: #6c5ce7;
+            --accent2: #a29bfe;
+            --border: rgba(255, 255, 255, 0.1);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --btn-bg: rgba(50, 50, 75, 0.7);
+            --btn-hover: rgba(70, 70, 100, 0.8);
+            --btn-active: rgba(90, 80, 140, 0.9);
+            --glass-blur: 16px;
+            --cubie-size: 52px;
+            --gap: 4px;
+            --cell: 56px;
+            --cube-half: 84px;
+            --perspective: 900px;
+            --sticker-radius: 3px;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --transition-speed: 0.28s;
+        }
+        [data-theme="light"] {
+            --bg: #f0f0f5;
+            --surface: rgba(255, 255, 255, 0.7);
+            --surface2: rgba(240, 240, 250, 0.65);
+            --text: #1a1a2e;
+            --text2: #4a4a5a;
+            --border: rgba(0, 0, 0, 0.12);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            --btn-bg: rgba(220, 220, 235, 0.7);
+            --btn-hover: rgba(200, 200, 220, 0.85);
+            --btn-active: rgba(180, 175, 210, 0.9);
+            --accent: #5b4cdb;
+            --accent2: #7c6ff7;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            touch-action: none;
+            transition: background 0.4s, color 0.4s;
+            overscroll-behavior: none;
+        }
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at center, var(--bg) 0%, #0a0a18 100%);
+        }
+        [data-theme="light"] body {
+            background: radial-gradient(ellipse at center, #e8e8f0 0%, #d0d0dc 100%);
+        }
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            max-width: 600px;
+            height: 100vh;
+            height: 100dvh;
+            padding: 12px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+        .panel {
+            background: var(--surface);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px 18px;
+            box-shadow: var(--shadow);
+            transition: all 0.35s;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .header .title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            background: linear-gradient(135deg, var(--accent2), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header-btns {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--btn-bg);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .icon-btn:hover {
+            background: var(--btn-hover);
+            transform: scale(1.06);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+        }
+        .icon-btn:active {
+            transform: scale(0.94);
+            background: var(--btn-active);
+        }
+        .icon-btn.active-toggle {
+            background: var(--accent);
+            border-color: var(--accent2);
+            color: #fff;
+            box-shadow: 0 0 14px rgba(108, 92, 231, 0.5);
+        }
+        .info-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        .info-card {
+            flex: 1;
+            min-width: 70px;
+            text-align: center;
+            background: var(--surface2);
+            border-radius: 12px;
+            padding: 10px 8px;
+            border: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+        .info-card .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text2);
+            margin-bottom: 2px;
+        }
+        .info-card .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+            letter-spacing: -0.5px;
+        }
+        .cube-viewport {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 420px;
+            max-height: 420px;
+            min-width: 280px;
+            min-height: 280px;
+            flex-shrink: 0;
+            cursor: grab;
+            position: relative;
+            border-radius: 20px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            transition: all 0.35s;
+            touch-action: none;
+        }
+        .cube-viewport:active {
+            cursor: grabbing;
+        }
+        .cube-viewport.grabbing {
+            cursor: grabbing;
+        }
+        .scene {
+            perspective: var(--perspective);
+            perspective-origin: 50% 50%;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cube-rotator {
+            transform-style: preserve-3d;
+            width: 0;
+            height: 0;
+            position: relative;
+            transition: transform 0.35s ease-out;
+            will-change: transform;
+        }
+        .cubie {
+            position: absolute;
+            width: var(--cubie-size);
+            height: var(--cubie-size);
+            transform-style: preserve-3d;
+            will-change: transform;
+            transition: transform var(--transition-speed) cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: auto;
+            touch-action: none;
+        }
+        .cubie.no-transition {
+            transition: none !important;
+        }
+        .cubie .face {
+            position: absolute;
+            width: var(--cubie-size);
+            height: var(--cubie-size);
+            border-radius: var(--sticker-radius);
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border: 1px solid rgba(0, 0, 0, 0.25);
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cubie .face::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 2px;
+            background: inherit;
+            filter: brightness(1.08);
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25), inset 0 -1px 2px rgba(0, 0, 0, 0.2);
+        }
+        .face-front {
+            transform: translateZ(calc(var(--cubie-size) / 2));
+        }
+        .face-back {
+            transform: translateZ(calc(var(--cubie-size) / -2)) rotateY(180deg);
+        }
+        .face-right {
+            transform: translateX(calc(var(--cubie-size) / 2)) rotateY(90deg);
+        }
+        .face-left {
+            transform: translateX(calc(var(--cubie-size) / -2)) rotateY(-90deg);
+        }
+        .face-top {
+            transform: translateY(calc(var(--cubie-size) / -2)) rotateX(90deg);
+        }
+        .face-bottom {
+            transform: translateY(calc(var(--cubie-size) / 2)) rotateX(-90deg);
+        }
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            width: 100%;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .btn {
+            padding: 10px 16px;
+            border-radius: 25px;
+            border: 1px solid var(--border);
+            background: var(--btn-bg);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: all 0.2s;
+            white-space: nowrap;
+            font-family: var(--font);
+            touch-action: manipulation;
+        }
+        .btn:hover {
+            background: var(--btn-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        }
+        .btn:active {
+            transform: scale(0.95);
+            background: var(--btn-active);
+            transition: all 0.08s;
+        }
+        .btn.accent {
+            background: var(--accent);
+            border-color: var(--accent2);
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 4px 18px rgba(108, 92, 231, 0.35);
+        }
+        .btn.accent:hover {
+            box-shadow: 0 6px 24px rgba(108, 92, 231, 0.5);
+        }
+        .scramble-display {
+            width: 100%;
+            text-align: center;
+            font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+            font-size: 0.78rem;
+            color: var(--text2);
+            word-break: break-all;
+            letter-spacing: 0.3px;
+            line-height: 1.5;
+            flex-shrink: 0;
+            min-height: 20px;
+        }
+        .victory-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            animation: fadeIn 0.4s ease;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .victory-overlay.hidden {
+            display: none;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        .victory-card {
+            background: var(--surface);
+            border: 2px solid var(--accent2);
+            border-radius: 20px;
+            padding: 30px 24px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(108, 92, 231, 0.4);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 340px;
+            width: 90%;
+        }
+        @keyframes popIn {
+            from {
+                transform: scale(0.7);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .victory-card h2 {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .victory-card .emoji {
+            font-size: 3rem;
+            animation: bounce 0.6s ease infinite alternate;
+        }
+        @keyframes bounce {
+            from {
+                transform: translateY(0);
+            }
+            to {
+                transform: translateY(-16px);
+            }
+        }
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            z-index: 101;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(110vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+        .touch-hint {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.6rem;
+            color: var(--text2);
+            opacity: 0.5;
+            pointer-events: none;
+            white-space: nowrap;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 10px;
+            border-radius: 10px;
+            backdrop-filter: blur(4px);
+        }
+        @media (max-width: 480px) {
+            :root {
+                --cubie-size: 40px;
+                --gap: 3px;
+                --cell: 43px;
+                --cube-half: 64.5px;
+                --perspective: 650px;
+                --sticker-radius: 2px;
+                --transition-speed: 0.24s;
+            }
+            .btn {
+                padding: 8px 12px;
+                font-size: 0.75rem;
+                border-radius: 20px;
+            }
+            .info-card .value {
+                font-size: 1.2rem;
+            }
+            .header .title {
+                font-size: 1.1rem;
+            }
+            .cube-viewport {
+                max-width: 320px;
+                max-height: 320px;
+                min-width: 240px;
+                min-height: 240px;
+                border-radius: 16px;
+            }
+            .panel {
+                padding: 10px 12px;
+                border-radius: 12px;
+            }
+            .touch-hint {
+                font-size: 0.5rem;
+                bottom: 4px;
+                padding: 1px 8px;
+            }
+        }
+        @media (max-width: 360px) {
+            :root {
+                --cubie-size: 34px;
+                --gap: 2px;
+                --cell: 36px;
+                --cube-half: 54px;
+                --perspective: 500px;
+                --transition-speed: 0.2s;
+            }
+            .btn {
+                padding: 6px 10px;
+                font-size: 0.7rem;
+            }
+            .cube-viewport {
+                max-width: 260px;
+                max-height: 260px;
+                min-width: 200px;
+                min-height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="appContainer">
+        <div class="header panel">
+            <span class="title">🎲 Rubik's Cube</span>
+            <div class="header-btns">
+                <button class="icon-btn" id="btnSound" title="Sound" aria-label="Toggle sound">🔊</button>
+                <button class="icon-btn" id="btnDarkMode" title="Dark/Light mode" aria-label="Toggle theme">🌙</button>
+            </div>
+        </div>
+        <div class="info-row">
+            <div class="info-card"><div class="label">⏱ Time</div><div class="value" id="timerDisplay">00:00.0</div></div>
+            <div class="info-card"><div class="label">👆 Moves</div><div class="value" id="moveCount">0</div></div>
+            <div class="info-card"><div class="label">🏆 Best</div><div class="value" id="bestTime">--:--.-</div></div>
+        </div>
+        <div class="cube-viewport panel" id="cubeViewport">
+            <div class="scene" id="scene">
+                <div class="cube-rotator" id="cubeRotator"></div>
+            </div>
+            <div class="touch-hint">↔ swipe to turn · drag to orbit</div>
+        </div>
+        <div class="scramble-display panel" id="scrambleDisplay">Scramble: —</div>
+        <div class="btn-row">
+            <button class="btn accent" id="btnScramble">🔀 Scramble</button>
+            <button class="btn" id="btnReset">↺ Reset</button>
+            <button class="btn" id="btnUndo">↩ Undo</button>
+            <button class="btn" id="btnRedo">↪ Redo</button>
+            <button class="btn" id="btnPause">⏯ Pause</button>
+            <button class="btn" id="btnNewGame">🆕 New</button>
+        </div>
+        <div style="font-size:0.7rem;color:var(--text2);text-align:center;flex-shrink:0;">
+            Keys: R L U D F B M E S · Shift+Key = prime · Alt+Key = double · Drag to orbit
+        </div>
+    </div>
+    <div class="victory-overlay hidden" id="victoryOverlay">
+        <div class="victory-card">
+            <div class="emoji">🎉</div>
+            <h2>Solved!</h2>
+            <p style="margin:6px 0;color:var(--text);">Time: <strong id="victoryTime">00:00.0</strong></p>
+            <p style="margin:4px 0;color:var(--text2);">Moves: <strong id="victoryMoves">0</strong></p>
+            <button class="btn accent" id="btnVictoryClose" style="margin-top:12px;">✨ Continue</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ──────────────────────────────────────
+            // CONSTANTS & HELPERS
+            // ──────────────────────────────────────
+            const CUBIE_SIZE_VAR = '--cubie-size';
+            const CELL_VAR = '--cell';
+            const CUBE_HALF_VAR = '--cube-half';
+            const TRANSITION_SPEED_VAR = '--transition-speed';
+
+            function getCSSVar(name) {
+                const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+                return parseFloat(v) || 52;
+            }
+            let CUBIE_SIZE = getCSSVar(CUBIE_SIZE_VAR);
+            let CELL = getCSSVar(CELL_VAR);
+            let CUBE_HALF = getCSSVar(CUBE_HALF_VAR);
+            let TRANSITION_SPEED = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(
+                '--transition-speed').trim()) || 0.28;
+
+            const resizeObserver = new ResizeObserver(() => {
+                CUBIE_SIZE = getCSSVar(CUBIE_SIZE_VAR);
+                CELL = getCSSVar(CELL_VAR);
+                CUBE_HALF = getCSSVar(CUBE_HALF_VAR);
+                const ts = getComputedStyle(document.documentElement).getPropertyValue('--transition-speed').trim();
+                TRANSITION_SPEED = parseFloat(ts) || 0.28;
+                if (renderer) renderer.updateAllTransforms(false);
+            });
+            resizeObserver.observe(document.documentElement);
+
+            const FACE_COLORS = {
+                U: '#FFFFFF',
+                D: '#FFD500',
+                F: '#B71234',
+                B: '#FF5800',
+                R: '#009B48',
+                L: '#0046AD',
+                INNER: '#111111',
+            };
+
+            // ──────────────────────────────────────
+            // AUDIO MANAGER
+            // ──────────────────────────────────────
+            class AudioManager {
+                constructor() {
+                    this.enabled = true;
+                    this.ctx = null;
+                    try {
+                        this.ctx = new(window.AudioContext || window.webkitAudioContext)();
+                    } catch (e) { this.enabled = false; }
+                }
+                playClick() {
+                    if (!this.enabled || !this.ctx) return;
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    const t = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, t);
+                    osc.frequency.exponentialRampToValueAtTime(300, t + 0.06);
+                    gain.gain.setValueAtTime(0.12, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+                    osc.start(t);
+                    osc.stop(t + 0.08);
+                }
+                playMove() {
+                    if (!this.enabled || !this.ctx) return;
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    const t = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(500, t);
+                    osc.frequency.exponentialRampToValueAtTime(200, t + 0.1);
+                    gain.gain.setValueAtTime(0.1, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+                    osc.start(t);
+                    osc.stop(t + 0.12);
+                }
+                playVictory() {
+                    if (!this.enabled || !this.ctx) return;
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    const notes = [523, 659, 784, 1047];
+                    notes.forEach((freq, i) => {
+                        const t = this.ctx.currentTime + i * 0.12;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, t);
+                        gain.gain.setValueAtTime(0.15, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+                        osc.start(t);
+                        osc.stop(t + 0.2);
+                    });
+                }
+            }
+            const audio = new AudioManager();
+
+            // ──────────────────────────────────────
+            // STORAGE MANAGER
+            // ──────────────────────────────────────
+            class StorageManager {
+                constructor() { this.prefix = 'rubikscube_'; }
+                get(key, fallback = null) {
+                    try { const raw = localStorage.getItem(this.prefix + key); if (raw === null) return fallback; return JSON
+                            .parse(raw); } catch (e) { return fallback; }
+                }
+                set(key, value) { try { localStorage.setItem(this.prefix + key, JSON.stringify(value)); } catch (e) {} }
+                remove(key) { try { localStorage.removeItem(this.prefix + key); } catch (e) {} }
+            }
+            const storage = new StorageManager();
+
+            // ──────────────────────────────────────
+            // CUBE STATE (logical)
+            // ──────────────────────────────────────
+            class CubeState {
+                constructor() { this.reset(); }
+
+                reset() {
+                    this.cubies = [];
+                    this.moveHistory = [];
+                    this.redoStack = [];
+                    this._id = 0;
+                    for (let gx = -1; gx <= 1; gx++) {
+                        for (let gy = -1; gy <= 1; gy++) {
+                            for (let gz = -1; gz <= 1; gz++) {
+                                if (gx === 0 && gy === 0 && gz === 0) continue;
+                                this.cubies.push({
+                                    id: this._id++,
+                                    gx,
+                                    gy,
+                                    gz,
+                                    xAxis: { x: 1, y: 0, z: 0 },
+                                    yAxis: { x: 0, y: 1, z: 0 },
+                                    zAxis: { x: 0, y: 0, z: 1 }
+                                });
+                            }
+                        }
+                    }
+                    this.moveHistory = [];
+                    this.redoStack = [];
+                    this._initialColors = null;
+                }
+
+                getCubieById(id) { return this.cubies.find(c => c.id === id); }
+
+                getCubiesOnFace(face) {
+                    const map = {
+                        R: { gx: 1 }, L: { gx: -1 }, M: { gx: 0 },
+                        U: { gy: -1 }, D: { gy: 1 }, E: { gy: 0 },
+                        F: { gz: 1 }, B: { gz: -1 }, S: { gz: 0 }
+                    };
+                    const cond = map[face];
+                    return this.cubies.filter(c => {
+                        for (const [axis, val] of Object.entries(cond)) {
+                            if (c[axis] !== val) return false;
+                        }
+                        return true;
+                    });
+                }
+
+                applyMove(face, dir) {
+                    const cubies = this.getCubiesOnFace(face);
+                    const moveRecord = { face, dir, cubieSnapshots: [] };
+                    for (const c of cubies) {
+                        moveRecord.cubieSnapshots.push({
+                            id: c.id,
+                            gx: c.gx,
+                            gy: c.gy,
+                            gz: c.gz,
+                            xAxis: { ...c.xAxis },
+                            yAxis: { ...c.yAxis },
+                            zAxis: { ...c.zAxis }
+                        });
+                    }
+                    
+                    const axis = (face === 'R' || face === 'L' || face === 'M') ? 'x' :
+                                 (face === 'U' || face === 'D' || face === 'E') ? 'y' : 'z';
+                    const sign = (face === 'R' || face === 'U' || face === 'F' || face === 'S') ? 1 : -1;
+                    const angle = dir * sign;
+                    
+                    for (const c of cubies) {
+                        this._rotateCubie(c, axis, angle);
+                    }
+                    this.moveHistory.push(moveRecord);
+                    this.redoStack = [];
+                }
+
+                _rotateCubie(c, axis, angle) {
+                    let a = ((angle % 4) + 4) % 4;
+                    if (a === 0) return;
+                    for (let i = 0; i < a; i++) {
+                        this._rotateCubie90(c, axis);
+                    }
+                }
+
+                _rotateCubie90(c, axis) {
+                    const { gx, gy, gz } = c;
+                    if (axis === 'x') {
+                        c.gy = -gz;
+                        c.gz = gy;
+                    } else if (axis === 'y') {
+                        c.gx = gz;
+                        c.gz = -gx;
+                    } else if (axis === 'z') {
+                        c.gx = -gy;
+                        c.gy = gx;
+                    }
+                    c.xAxis = this._rotateVec(c.xAxis, axis);
+                    c.yAxis = this._rotateVec(c.yAxis, axis);
+                    c.zAxis = this._rotateVec(c.zAxis, axis);
+                }
+
+                _rotateVec(v, axis) {
+                    if (axis === 'x') return { x: v.x, y: -v.z, z: v.y };
+                    if (axis === 'y') return { x: v.z, y: v.y, z: -v.x };
+                    if (axis === 'z') return { x: -v.y, y: v.x, z: v.z };
+                }
+
+                undo() {
+                    if (this.moveHistory.length === 0) return null;
+                    const record = this.moveHistory.pop();
+                    for (const snap of record.cubieSnapshots) {
+                        const c = this.getCubieById(snap.id);
+                        if (c) {
+                            c.gx = snap.gx;
+                            c.gy = snap.gy;
+                            c.gz = snap.gz;
+                            c.xAxis = { ...snap.xAxis };
+                            c.yAxis = { ...snap.yAxis };
+                            c.zAxis = { ...snap.zAxis };
+                        }
+                    }
+                    this.redoStack.push(record);
+                    return record;
+                }
+
+                redo() {
+                    if (this.redoStack.length === 0) return null;
+                    const record = this.redoStack.pop();
+                    const cubies = this.getCubiesOnFace(record.face);
+                    
+                    const axis = (record.face === 'R' || record.face === 'L' || record.face === 'M') ? 'x' :
+                                 (record.face === 'U' || record.face === 'D' || record.face === 'E') ? 'y' : 'z';
+                    const sign = (record.face === 'R' || record.face === 'U' || record.face === 'F' || record.face === 'S') ? 1 : -1;
+                    const angle = record.dir * sign;
+
+                    const newSnapshots = [];
+                    for (const c of cubies) {
+                        newSnapshots.push({
+                            id: c.id,
+                            gx: c.gx,
+                            gy: c.gy,
+                            gz: c.gz,
+                            xAxis: { ...c.xAxis },
+                            yAxis: { ...c.yAxis },
+                            zAxis: { ...c.zAxis }
+                        });
+                    }
+
+                    for (const c of cubies) {
+                        this._rotateCubie(c, axis, angle);
+                    }
+                    this.moveHistory.push({ face: record.face, dir: record.dir, cubieSnapshots: newSnapshots });
+                    return record;
+                }
+
+                isSolved() {
+                    const faces = ['R', 'L', 'U', 'D', 'F', 'B'];
+                    for (const face of faces) {
+                        const cubies = this.getCubiesOnFace(face);
+                        if (cubies.length !== 9) return false;
+                        const colors = cubies.map(c => this.getFaceColor(c, face));
+                        const first = colors[0];
+                        if (!first || colors.some(col => col !== first)) return false;
+                    }
+                    return true;
+                }
+
+                getFaceColor(cubie, face) {
+                    const faceNormalMap = {
+                        R: { worldAxis: 'x', worldVal: 1 },
+                        L: { worldAxis: 'x', worldVal: -1 },
+                        U: { worldAxis: 'y', worldVal: -1 },
+                        D: { worldAxis: 'y', worldVal: 1 },
+                        F: { worldAxis: 'z', worldVal: 1 },
+                        B: { worldAxis: 'z', worldVal: -1 },
+                    };
+                    const info = faceNormalMap[face];
+                    const worldN = { x: 0, y: 0, z: 0 };
+                    worldN[info.worldAxis] = info.worldVal;
+                    const localN = this._worldToLocal(worldN, cubie);
+                    return this._localNormalToColor(localN, cubie);
+                }
+
+                _worldToLocal(worldN, cubie) {
+                    return {
+                        x: worldN.x * cubie.xAxis.x + worldN.y * cubie.xAxis.y + worldN.z * cubie.xAxis.z,
+                        y: worldN.x * cubie.yAxis.x + worldN.y * cubie.yAxis.y + worldN.z * cubie.yAxis.z,
+                        z: worldN.x * cubie.zAxis.x + worldN.y * cubie.zAxis.y + worldN.z * cubie.zAxis.z
+                    };
+                }
+
+                _localNormalToColor(localN, cubie) {
+                    if (!this._initialColors) this._buildInitialColors();
+                    const key = cubie.id;
+                    const initialColors = this._initialColors.get(key);
+                    if (!initialColors) return FACE_COLORS.INNER;
+                    const eps = 0.1;
+                    if (Math.abs(localN.x - 1) < eps) return initialColors.px;
+                    if (Math.abs(localN.x + 1) < eps) return initialColors.nx;
+                    if (Math.abs(localN.y - 1) < eps) return initialColors.ny;
+                    if (Math.abs(localN.y + 1) < eps) return initialColors.py;
+                    if (Math.abs(localN.z - 1) < eps) return initialColors.pz;
+                    if (Math.abs(localN.z + 1) < eps) return initialColors.nz;
+                    return FACE_COLORS.INNER;
+                }
+
+                _buildInitialColors() {
+                    this._initialColors = new Map();
+                    for (const c of this.cubies) {
+                        if (!c._initialColors) {
+                            c._initialColors = this._computeInitialColors(c.gx, c.gy, c.gz);
+                        }
+                        this._initialColors.set(c.id, c._initialColors);
+                    }
+                }
+
+                _computeInitialColors(gx, gy, gz) {
+                    return {
+                        px: gx === 1 ? FACE_COLORS.R : FACE_COLORS.INNER,
+                        nx: gx === -1 ? FACE_COLORS.L : FACE_COLORS.INNER,
+                        ny: gy === -1 ? FACE_COLORS.U : FACE_COLORS.INNER,
+                        py: gy === 1 ? FACE_COLORS.D : FACE_COLORS.INNER,
+                        pz: gz === 1 ? FACE_COLORS.F : FACE_COLORS.INNER,
+                        nz: gz === -1 ? FACE_COLORS.B : FACE_COLORS.INNER,
+                    };
+                }
+
+                ensureInitialColors() {
+                    for (const c of this.cubies) {
+                        if (!c._initialColors) {
+                            c._initialColors = this._computeInitialColors(c.gx, c.gy, c.gz);
+                        }
+                    }
+                    this._buildInitialColors();
+                }
+
+                generateScramble(numMoves = 20) {
+                    const faces = ['R', 'L', 'U', 'D', 'F', 'B']; // Standard scramble faces
+                    const moves = [];
+                    let lastFace = '';
+                    for (let i = 0; i < numMoves; i++) {
+                        let face;
+                        do { face = faces[Math.floor(Math.random() * faces.length)]; }
+                        while (face === lastFace);
+                        lastFace = face;
+                        const dir = Math.random() < 0.33 ? 2 : Math.random() < 0.5 ? 1 : -1;
+                        moves.push({ face, dir });
+                    }
+                    return moves;
+                }
+            }
+
+            // ──────────────────────────────────────
+            // CUBE RENDERER
+            // ──────────────────────────────────────
+            class CubeRenderer {
+                constructor(container, state) {
+                    this.container = container;
+                    this.state = state;
+                    this.cubieElements = new Map();
+                    this.animating = false;
+                    this._buildDOM();
+                }
+
+                _buildDOM() {
+                    this.container.innerHTML = '';
+                    this.cubieElements.clear();
+                    this.state.ensureInitialColors();
+                    for (const c of this.state.cubies) {
+                        const el = document.createElement('div');
+                        el.className = 'cubie';
+                        el.setAttribute('data-cubie-id', c.id);
+                        const faceDefs = [
+                            { cls: 'face-front', localFace: 'pz' },
+                            { cls: 'face-back', localFace: 'nz' },
+                            { cls: 'face-right', localFace: 'px' },
+                            { cls: 'face-left', localFace: 'nx' },
+                            { cls: 'face-top', localFace: 'ny' },
+                            { cls: 'face-bottom', localFace: 'py' },
+                        ];
+                        const initColors = c._initialColors || this.state._computeInitialColors(c.gx, c.gy, c.gz);
+                        for (const def of faceDefs) {
+                            const faceEl = document.createElement('div');
+                            faceEl.className = 'face ' + def.cls;
+                            const color = initColors[def.localFace] || FACE_COLORS.INNER;
+                            faceEl.style.backgroundColor = color;
+                            el.appendChild(faceEl);
+                        }
+                        this.container.appendChild(el);
+                        this.cubieElements.set(c.id, el);
+                    }
+                    this.updateAllTransforms(false);
+                }
+
+                getTransform(c) {
+                    const tx = c.gx * CELL;
+                    const ty = c.gy * CELL;
+                    const tz = c.gz * CELL;
+                    return `matrix3d(${c.xAxis.x},${c.xAxis.y},${c.xAxis.z},0,${c.yAxis.x},${c.yAxis.y},${c.yAxis.z},0,${c.zAxis.x},${c.zAxis.y},${c.zAxis.z},0,${tx},${ty},${tz},1)`;
+                }
+
+                updateAllTransforms(animate = true) {
+                    for (const c of this.state.cubies) {
+                        const el = this.cubieElements.get(c.id);
+                        if (!el) continue;
+                        if (!animate) el.classList.add('no-transition');
+                        el.style.transform = this.getTransform(c);
+                        if (!animate) {
+                            el.offsetHeight;
+                            el.classList.remove('no-transition');
+                        }
+                    }
+                }
+
+                updateCubieTransforms(cubies, animate = true) {
+                    for (const c of cubies) {
+                        const el = this.cubieElements.get(c.id);
+                        if (!el) continue;
+                        if (!animate) el.classList.add('no-transition');
+                        el.style.transform = this.getTransform(c);
+                        if (!animate) {
+                            el.offsetHeight;
+                            el.classList.remove('no-transition');
+                        }
+                    }
+                }
+
+                async animateMove(face, dir) {
+                    const cubiesBefore = this.state.getCubiesOnFace(face);
+                    this.state.applyMove(face, dir);
+                    const cubiesAfter = this.state.getCubiesOnFace(face);
+                    this.updateCubieTransforms(cubiesAfter, true);
+                    const duration = TRANSITION_SPEED * 1000;
+                    await new Promise(resolve => setTimeout(resolve, duration + 20));
+                }
+
+                rebuildAll() {
+                    this._buildDOM();
+                }
+            }
+
+            // ──────────────────────────────────────
+            // GAME MANAGER
+            // ──────────────────────────────────────
+            class GameManager {
+                constructor() {
+                    this.state = new CubeState();
+                    this.renderer = null;
+                    this.moveCount = 0;
+                    this.timerRunning = false;
+                    this.timerPaused = false;
+                    this.elapsedMs = 0;
+                    this.timerInterval = null;
+                    this.bestTime = null;
+                    this.currentScramble = '';
+                    this.isSolved = true;
+                    this.victoryShown = false;
+                    this.orbitX = -28;
+                    this.orbitY = 38;
+                    this.targetOrbitX = this.orbitX;
+                    this.targetOrbitY = this.orbitY;
+                    this.isDragging = false;
+                    this.dragStart = { x: 0, y: 0 };
+                    this.dragOrbitStart = { x: 0, y: 0 };
+                    this.swipeStart = null;
+                    this.swipeThreshold = 20;
+                    this._isSwipePending = false;
+                    this.startCubieId = null;
+                    this._activePointerId = null;
+                    this._hasMoved = false;
+                    this._bindEvents();
+                }
+
+                init(container) {
+                    this.renderer = new CubeRenderer(container, this.state);
+                    this._loadBestTime();
+                    this._updateUI();
+                    this._applyOrbit();
+                    this.isSolved = this.state.isSolved();
+                    this.victoryShown = false;
+                }
+
+                _bindEvents() {
+                    const viewport = document.getElementById('cubeViewport');
+                    if (!viewport) return;
+
+                    // Mouse events
+                    viewport.addEventListener('mousedown', (e) => this._onPointerDown(e));
+                    window.addEventListener('mousemove', (e) => this._onPointerMove(e));
+                    window.addEventListener('mouseup', (e) => this._onPointerUp(e));
+
+                    // Touch events with passive: false for proper handling
+                    viewport.addEventListener('touchstart', (e) => this._onTouchStart(e), { passive: false });
+                    window.addEventListener('touchmove', (e) => this._onTouchMove(e), { passive: false });
+                    window.addEventListener('touchend', (e) => this._onTouchEnd(e), { passive: false });
+                    window.addEventListener('touchcancel', (e) => this._onTouchEnd(e), { passive: false });
+
+                    // Keyboard
+                    window.addEventListener('keydown', (e) => this._onKeyDown(e));
+
+                    // Buttons
+                    document.getElementById('btnScramble')?.addEventListener('click', () => this.scramble());
+                    document.getElementById('btnReset')?.addEventListener('click', () => this.reset());
+                    document.getElementById('btnUndo')?.addEventListener('click', () => this.undo());
+                    document.getElementById('btnRedo')?.addEventListener('click', () => this.redo());
+                    document.getElementById('btnPause')?.addEventListener('click', () => this.togglePause());
+                    document.getElementById('btnNewGame')?.addEventListener('click', () => this.newGame());
+                    document.getElementById('btnSound')?.addEventListener('click', () => this.toggleSound());
+                    document.getElementById('btnDarkMode')?.addEventListener('click', () => this.toggleDarkMode());
+                    document.getElementById('btnVictoryClose')?.addEventListener('click', () => this.dismissVictory());
+                }
+
+                // ────── POINTER / TOUCH HANDLING ──────
+
+                _onTouchStart(e) {
+                    if (e.touches.length !== 1) return;
+                    const t = e.touches[0];
+                    this._activePointerId = t.identifier;
+                    this._handlePointerDown(t.clientX, t.clientY, e.target);
+                    if (e.cancelable) e.preventDefault();
+                }
+
+                _onTouchMove(e) {
+                    if (this._activePointerId === null) return;
+                    let touch = null;
+                    for (let i = 0; i < e.touches.length; i++) {
+                        if (e.touches[i].identifier === this._activePointerId) {
+                            touch = e.touches[i];
+                            break;
+                        }
+                    }
+                    if (!touch) return;
+                    this._handlePointerMove(touch.clientX, touch.clientY);
+                    if (e.cancelable) e.preventDefault();
+                }
+
+                _onTouchEnd(e) {
+                    if (this._activePointerId === null) return;
+                    let touch = null;
+                    for (let i = 0; i < e.changedTouches.length; i++) {
+                        if (e.changedTouches[i].identifier === this._activePointerId) {
+                            touch = e.changedTouches[i];
+                            break;
+                        }
+                    }
+                    if (touch) {
+                        this._handlePointerUp(touch.clientX, touch.clientY);
+                    } else {
+                        this._handlePointerUp(0, 0);
+                    }
+                    this._activePointerId = null;
+                }
+
+                _onPointerDown(e) {
+                    if (e.button !== 0) return;
+                    this._handlePointerDown(e.clientX, e.clientY, e.target);
+                }
+
+                _onPointerMove(e) {
+                    if (!this.isDragging) return;
+                    this._handlePointerMove(e.clientX, e.clientY);
+                }
+
+                _onPointerUp(e) {
+                    if (!this.isDragging) return;
+                    this._handlePointerUp(e.clientX, e.clientY);
+                }
+
+                // ────── CORE POINTER LOGIC ──────
+
+                _handlePointerDown(cx, cy, target) {
+                    this.isDragging = true;
+                    this._hasMoved = false;
+                    this.dragStart = { x: cx, y: cy };
+                    this.dragOrbitStart = { x: this.targetOrbitX, y: this.targetOrbitY };
+
+                    const cubieEl = target?.closest('.cubie');
+                    if (cubieEl) {
+                        this.swipeStart = { x: cx, y: cy };
+                        this._isSwipePending = true;
+                        this.startCubieId = parseInt(cubieEl.getAttribute('data-cubie-id'), 10);
+                    } else {
+                        this.swipeStart = null;
+                        this._isSwipePending = false;
+                        this.startCubieId = null;
+                    }
+
+                    document.getElementById('cubeViewport')?.classList.add('grabbing');
+                }
+
+                _handlePointerMove(cx, cy) {
+                    if (!this.isDragging) return;
+                    const dx = cx - this.dragStart.x;
+                    const dy = cy - this.dragStart.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (this._isSwipePending && dist > this.swipeThreshold) {
+                        this._executeSwipe(dx, dy);
+                        this._isSwipePending = false;
+                        this.swipeStart = null;
+                        this.dragStart = { x: cx, y: cy };
+                        this.dragOrbitStart = { x: this.targetOrbitX, y: this.targetOrbitY };
+                        this._hasMoved = true;
+                        return;
+                    }
+
+                    if (!this._isSwipePending && dist > 2) {
+                        this.targetOrbitX = this.dragOrbitStart.x + dy * 0.5;
+                        this.targetOrbitY = this.dragOrbitStart.y + dx * 0.5;
+                        this._applyOrbit();
+                        this._hasMoved = true;
+                    }
+                }
+
+                _handlePointerUp(cx, cy) {
+                    this.isDragging = false;
+                    document.getElementById('cubeViewport')?.classList.remove('grabbing');
+                    if (this._isSwipePending) {
+                        this._isSwipePending = false;
+                        this.swipeStart = null;
+                    }
+                }
+
+                // ────── SWIPE EXECUTION ──────
+
+                _executeSwipe(dx, dy) {
+                    if (this.renderer?.animating || this.timerPaused) return;
+
+                    const startCubie = this.state.getCubieById(this.startCubieId);
+                    if (!startCubie) return;
+
+                    if (dx === 0 && dy === 0) return;
+
+                    // Manual 3D inverse transform to support all browsers safely
+                    function worldToLocal(worldX, worldY, worldZ, pitch, yaw) {
+                        const p = pitch * Math.PI / 180;
+                        const yw = yaw * Math.PI / 180;
+
+                        const cosY = Math.cos(-yw);
+                        const sinY = Math.sin(-yw);
+                        const x1 = worldX * cosY + worldZ * sinY;
+                        const y1 = worldY;
+                        const z1 = -worldX * sinY + worldZ * cosY;
+
+                        const cosP = Math.cos(-p);
+                        const sinP = Math.sin(-p);
+                        const x2 = x1;
+                        const y2 = y1 * cosP - z1 * sinP;
+                        const z2 = y1 * sinP + z1 * cosP;
+
+                        return { x: x2, y: y2, z: z2 };
+                    }
+
+                    const pitch = this.targetOrbitX;
+                    const yaw = this.targetOrbitY;
+
+                    // Project the screen swipe and camera vectors into the cube's local space
+                    const localCam = worldToLocal(0, 0, 1, pitch, yaw);
+                    const localSwipe = worldToLocal(dx, dy, 0, pitch, yaw);
+
+                    // Determine the prominent local face the user is interacting with
+                    let faceNormal = { x: 0, y: 0, z: 0 };
+                    let maxDot = -Infinity;
+                    const axes = [
+                        { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 },
+                        { x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 },
+                        { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: -1 }
+                    ];
+                    for (const ax of axes) {
+                        const dot = ax.x * localCam.x + ax.y * localCam.y + ax.z * localCam.z;
+                        if (dot > maxDot) {
+                            maxDot = dot;
+                            faceNormal = ax;
+                        }
+                    }
+
+                    // The actual rotation axis is the cross product of the Face Normal and Swipe Vector
+                    const rx = faceNormal.y * localSwipe.z - faceNormal.z * localSwipe.y;
+                    const ry = faceNormal.z * localSwipe.x - faceNormal.x * localSwipe.z;
+                    const rz = faceNormal.x * localSwipe.y - faceNormal.y * localSwipe.x;
+
+                    const absRx = Math.abs(rx);
+                    const absRy = Math.abs(ry);
+                    const absRz = Math.abs(rz);
+
+                    let rotAxis = '';
+                    let signAngle = 1;
+
+                    if (absRx >= absRy && absRx >= absRz) {
+                        rotAxis = 'x';
+                        signAngle = Math.sign(rx) || 1;
+                    } else if (absRy >= absRx && absRy >= absRz) {
+                        rotAxis = 'y';
+                        signAngle = Math.sign(ry) || 1;
+                    } else {
+                        rotAxis = 'z';
+                        signAngle = Math.sign(rz) || 1;
+                    }
+
+                    // Dynamically map rotation axis and touched cubie to an exact face/slice move
+                    let face;
+                    if (rotAxis === 'x') {
+                        face = (startCubie.gx === 1) ? 'R' : (startCubie.gx === 0) ? 'M' : 'L';
+                    } else if (rotAxis === 'y') {
+                        face = (startCubie.gy === -1) ? 'U' : (startCubie.gy === 0) ? 'E' : 'D';
+                    } else {
+                        face = (startCubie.gz === 1) ? 'F' : (startCubie.gz === 0) ? 'S' : 'B';
+                    }
+
+                    const sign = (face === 'R' || face === 'U' || face === 'F' || face === 'S') ? 1 : -1;
+                    const dir = signAngle * sign;
+
+                    this._executeMove(face, dir);
+                }
+
+                // ────── ORBIT ──────
+
+                _applyOrbit() {
+                    const rotator = document.getElementById('cubeRotator');
+                    if (rotator) {
+                        rotator.style.transform =
+                            `rotateX(${this.targetOrbitX}deg) rotateY(${this.targetOrbitY}deg)`;
+                    }
+                }
+
+                // ────── KEYBOARD ──────
+
+                _onKeyDown(e) {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                    if (this.renderer?.animating) return;
+                    if (this.timerPaused && e.key !== 'p' && e.key !== 'P') return;
+
+                    const key = e.key.toUpperCase();
+                    const faceMap = { 'R': 'R', 'L': 'L', 'U': 'U', 'D': 'D', 'F': 'F', 'B': 'B', 'M': 'M', 'E': 'E', 'S': 'S' };
+                    if (faceMap[key]) {
+                        let dir = 1;
+                        if (e.shiftKey) dir = -1;
+                        if (e.altKey) dir = 2;
+                        e.preventDefault();
+                        this._executeMove(faceMap[key], dir);
+                    }
+                    if (key === 'Z' && (e.ctrlKey || e.metaKey)) {
+                        e.preventDefault();
+                        if (e.shiftKey) this.redo();
+                        else this.undo();
+                    }
+                    if (key === 'P') { e.preventDefault();
+                        this.togglePause(); }
+                    if (key === 'S' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+                        e.preventDefault();
+                        this.scramble();
+                    }
+                }
+
+                // ────── MOVE EXECUTION ──────
+
+                async _executeMove(face, dir) {
+                    if (this.renderer?.animating) return;
+                    if (this.timerPaused) return;
+                    if (!this.timerRunning && !this.isSolved) {
+                        this._startTimer();
+                    }
+                    if (this.renderer) {
+                        this.renderer.animating = true;
+                        audio.playMove();
+                        await this.renderer.animateMove(face, dir);
+                        this.renderer.animating = false;
+                    } else {
+                        this.state.applyMove(face, dir);
+                    }
+                    this.moveCount++;
+                    this._updateUI();
+                    this._checkSolved();
+                    this._saveProgress();
+                }
+
+                // ────── TIMER ──────
+
+                _startTimer() {
+                    if (this.timerRunning) return;
+                    this.timerRunning = true;
+                    this.timerPaused = false;
+                    this.elapsedMs = 0;
+                    this._updateTimerDisplay();
+                    const startTime = performance.now();
+                    this.timerInterval = setInterval(() => {
+                        if (!this.timerPaused) {
+                            this.elapsedMs = performance.now() - startTime;
+                            this._updateTimerDisplay();
+                        }
+                    }, 50);
+                    document.getElementById('btnPause').textContent = '⏯ Pause';
+                }
+
+                _pauseTimer() {
+                    this.timerPaused = true;
+                    document.getElementById('btnPause').textContent = '▶ Resume';
+                }
+
+                _resumeTimer() {
+                    this.timerPaused = false;
+                    document.getElementById('btnPause').textContent = '⏯ Pause';
+                }
+
+                _stopTimer() {
+                    if (this.timerInterval) {
+                        clearInterval(this.timerInterval);
+                        this.timerInterval = null;
+                    }
+                    this.timerRunning = false;
+                    this.timerPaused = false;
+                    document.getElementById('btnPause').textContent = '⏯ Pause';
+                }
+
+                _updateTimerDisplay() {
+                    const ms = this.elapsedMs;
+                    const totalSec = ms / 1000;
+                    const min = Math.floor(totalSec / 60);
+                    const sec = Math.floor(totalSec % 60);
+                    const tenths = Math.floor((totalSec % 1) * 10);
+                    document.getElementById('timerDisplay').textContent =
+                        `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${tenths}`;
+                }
+
+                // ────── VICTORY ──────
+
+                _checkSolved() {
+                    if (this.state.isSolved()) {
+                        if (!this.isSolved && this.moveCount > 0) {
+                            this._onVictory();
+                        }
+                        this.isSolved = true;
+                    } else {
+                        this.isSolved = false;
+                    }
+                }
+
+                _onVictory() {
+                    this._stopTimer();
+                    const timeMs = this.elapsedMs;
+                    if (this.bestTime === null || timeMs < this.bestTime) {
+                        this.bestTime = timeMs;
+                        this._saveBestTime();
+                    }
+                    audio.playVictory();
+                    this._showVictoryOverlay(timeMs);
+                    this._spawnConfetti();
+                    this._updateUI();
+                }
+
+                _showVictoryOverlay(timeMs) {
+                    const overlay = document.getElementById('victoryOverlay');
+                    if (!overlay) return;
+                    overlay.classList.remove('hidden');
+                    const totalSec = timeMs / 1000;
+                    const min = Math.floor(totalSec / 60);
+                    const sec = Math.floor(totalSec % 60);
+                    const tenths = Math.floor((totalSec % 1) * 10);
+                    document.getElementById('victoryTime').textContent =
+                        `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${tenths}`;
+                    document.getElementById('victoryMoves').textContent = this.moveCount;
+                    this.victoryShown = true;
+                }
+
+                dismissVictory() {
+                    document.getElementById('victoryOverlay')?.classList.add('hidden');
+                    this.victoryShown = false;
+                }
+
+                _spawnConfetti() {
+                    const colors = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#ff922b', '#cc5de8', '#20c997', '#ff6eb4'];
+                    const count = 50;
+                    const fragment = document.createDocumentFragment();
+                    for (let i = 0; i < count; i++) {
+                        const confetti = document.createElement('div');
+                        confetti.className = 'confetti';
+                        confetti.style.left = Math.random() * 100 + '%';
+                        confetti.style.top = -(Math.random() * 30) + 'px';
+                        confetti.style.width = (6 + Math.random() * 10) + 'px';
+                        confetti.style.height = (6 + Math.random() * 14) + 'px';
+                        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                        confetti.style.animationDuration = (1.5 + Math.random() * 2.5) + 's';
+                        confetti.style.animationDelay = Math.random() * 0.6 + 's';
+                        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                        fragment.appendChild(confetti);
+                    }
+                    document.body.appendChild(fragment);
+                    setTimeout(() => {
+                        document.querySelectorAll('.confetti').forEach(el => el.remove());
+                    }, 4000);
+                }
+
+                // ────── UI UPDATE ──────
+
+                _updateUI() {
+                    document.getElementById('moveCount').textContent = this.moveCount;
+                    this._updateTimerDisplay();
+                    if (this.bestTime !== null) {
+                        const totalSec = this.bestTime / 1000;
+                        const min = Math.floor(totalSec / 60);
+                        const sec = Math.floor(totalSec % 60);
+                        const tenths = Math.floor((totalSec % 1) * 10);
+                        document.getElementById('bestTime').textContent =
+                            `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${tenths}`;
+                    } else {
+                        document.getElementById('bestTime').textContent = '--:--.-';
+                    }
+                    document.getElementById('scrambleDisplay').textContent = 'Scramble: ' + (this.currentScramble || '—');
+                }
+
+                // ────── GAME ACTIONS ──────
+
+                scramble() {
+                    if (this.renderer?.animating) return;
+                    this._stopTimer();
+                    this.state.reset();
+                    this.state.ensureInitialColors();
+                    this.renderer?.rebuildAll();
+                    this.moveCount = 0;
+                    this.elapsedMs = 0;
+                    this.isSolved = true;
+                    this.victoryShown = false;
+                    document.getElementById('victoryOverlay')?.classList.add('hidden');
+                    this._updateUI();
+
+                    const moves = this.state.generateScramble(18 + Math.floor(Math.random() * 8));
+                    this.currentScramble = moves.map(m => m.face + (m.dir === -1 ? "'" : m.dir === 2 ? '2' : ''))
+                        .join(' ');
+                    document.getElementById('scrambleDisplay').textContent = 'Scramble: ' + this.currentScramble;
+                    this._executeScramble(moves);
+                }
+
+                async _executeScramble(moves) {
+                    if (!this.renderer) return;
+                    this.renderer.animating = true;
+                    const origTransition = document.documentElement.style.getPropertyValue('--transition-speed');
+                    document.documentElement.style.setProperty('--transition-speed', '0.12s');
+                    const oldTransitionSpeed = TRANSITION_SPEED;
+                    TRANSITION_SPEED = 0.12;
+
+                    for (const move of moves) {
+                        this.state.applyMove(move.face, move.dir);
+                        this.renderer.updateCubieTransforms(this.state.getCubiesOnFace(move.face), true);
+                        await new Promise(r => setTimeout(r, 130));
+                    }
+
+                    document.documentElement.style.setProperty('--transition-speed', origTransition);
+                    TRANSITION_SPEED = oldTransitionSpeed;
+                    this.state.ensureInitialColors();
+                    this.isSolved = this.state.isSolved();
+                    this.moveCount = 0;
+                    this.elapsedMs = 0;
+                    this._updateUI();
+                    this.renderer.animating = false;
+                    this._saveProgress();
+                }
+
+                reset() {
+                    if (this.renderer?.animating) return;
+                    this._stopTimer();
+                    this.state.reset();
+                    this.state.ensureInitialColors();
+                    this.renderer?.rebuildAll();
+                    this.moveCount = 0;
+                    this.elapsedMs = 0;
+                    this.isSolved = true;
+                    this.victoryShown = false;
+                    this.currentScramble = '';
+                    document.getElementById('victoryOverlay')?.classList.add('hidden');
+                    this._updateUI();
+                    this._saveProgress();
+                }
+
+                async undo() {
+                    if (this.renderer?.animating) return;
+                    if (this.timerPaused) return;
+                    if (this.state.moveHistory.length === 0) return;
+                    if (this.renderer) {
+                        this.renderer.animating = true;
+                        const record = this.state.moveHistory[this.state.moveHistory.length - 1];
+                        const face = record.face;
+                        this.state.undo();
+                        const cubies = this.state.getCubiesOnFace(face);
+                        this.renderer.updateCubieTransforms(cubies, true);
+                        await new Promise(r => setTimeout(r, TRANSITION_SPEED * 1000 + 20));
+                        this.renderer.animating = false;
+                    } else {
+                        this.state.undo();
+                    }
+                    this.moveCount = Math.max(0, this.moveCount - 1);
+                    this.isSolved = this.state.isSolved();
+                    this._updateUI();
+                    this._saveProgress();
+                }
+
+                async redo() {
+                    if (this.renderer?.animating) return;
+                    if (this.timerPaused) return;
+                    if (this.state.redoStack.length === 0) return;
+                    if (this.renderer) {
+                        this.renderer.animating = true;
+                        const record = this.state.redoStack[this.state.redoStack.length - 1];
+                        const face = record.face;
+                        this.state.redo();
+                        const cubies = this.state.getCubiesOnFace(face);
+                        this.renderer.updateCubieTransforms(cubies, true);
+                        await new Promise(r => setTimeout(r, TRANSITION_SPEED * 1000 + 20));
+                        this.renderer.animating = false;
+                    } else {
+                        this.state.redo();
+                    }
+                    this.moveCount++;
+                    this.isSolved = this.state.isSolved();
+                    this._updateUI();
+                    this._checkSolved();
+                    this._saveProgress();
+                }
+
+                togglePause() {
+                    if (this.renderer?.animating) return;
+                    if (!this.timerRunning) return;
+                    if (this.timerPaused) {
+                        this._resumeTimer();
+                    } else {
+                        this._pauseTimer();
+                    }
+                }
+
+                newGame() {
+                    this.reset();
+                    this.scramble();
+                }
+
+                toggleSound() {
+                    audio.enabled = !audio.enabled;
+                    const btn = document.getElementById('btnSound');
+                    if (btn) {
+                        btn.textContent = audio.enabled ? '🔊' : '🔇';
+                        if (audio.enabled) btn.classList.add('active-toggle');
+                        else btn.classList.remove('active-toggle');
+                    }
+                    storage.set('soundEnabled', audio.enabled);
+                }
+
+                toggleDarkMode() {
+                    const html = document.documentElement;
+                    const current = html.getAttribute('data-theme');
+                    const next = current === 'dark' ? 'light' : 'dark';
+                    html.setAttribute('data-theme', next);
+                    const btn = document.getElementById('btnDarkMode');
+                    if (btn) btn.textContent = next === 'dark' ? '🌙' : '☀️';
+                    storage.set('theme', next);
+                    setTimeout(() => {
+                        CUBIE_SIZE = getCSSVar(CUBIE_SIZE_VAR);
+                        CELL = getCSSVar(CELL_VAR);
+                        CUBE_HALF = getCSSVar(CUBE_HALF_VAR);
+                        if (this.renderer) this.renderer.updateAllTransforms(false);
+                    }, 100);
+                }
+
+                // ────── SAVE / LOAD ──────
+
+                _saveProgress() {
+                    const data = {
+                        moveCount: this.moveCount,
+                        elapsedMs: this.elapsedMs,
+                        isSolved: this.isSolved,
+                        currentScramble: this.currentScramble,
+                        orbitX: this.targetOrbitX,
+                        orbitY: this.targetOrbitY,
+                        cubies: this.state.cubies.map(c => ({
+                            id: c.id,
+                            gx: c.gx,
+                            gy: c.gy,
+                            gz: c.gz,
+                            xAxis: c.xAxis,
+                            yAxis: c.yAxis,
+                            zAxis: c.zAxis,
+                            _initialColors: c._initialColors,
+                        })),
+                        moveHistoryLen: this.state.moveHistory.length,
+                        redoStackLen: this.state.redoStack.length,
+                    };
+                    storage.set('gameState', data);
+                }
+
+                loadProgress() {
+                    const data = storage.get('gameState');
+                    if (!data || !data.cubies) return false;
+                    try {
+                        for (const saved of data.cubies) {
+                            const c = this.state.getCubieById(saved.id);
+                            if (c) {
+                                c.gx = saved.gx;
+                                c.gy = saved.gy;
+                                c.gz = saved.gz;
+                                if (saved.xAxis) {
+                                    c.xAxis = saved.xAxis;
+                                    c.yAxis = saved.yAxis;
+                                    c.zAxis = saved.zAxis;
+                                } else {
+                                    c.xAxis = { x: 1, y: 0, z: 0 };
+                                    c.yAxis = { x: 0, y: 1, z: 0 };
+                                    c.zAxis = { x: 0, y: 0, z: 1 };
+                                }
+                                if (saved._initialColors) {
+                                    c._initialColors = saved._initialColors;
+                                }
+                            }
+                        }
+                        this.state.ensureInitialColors();
+                        this.moveCount = data.moveCount || 0;
+                        this.elapsedMs = data.elapsedMs || 0;
+                        this.isSolved = data.isSolved !== undefined ? data.isSolved : this.state.isSolved();
+                        this.currentScramble = data.currentScramble || '';
+                        this.targetOrbitX = data.orbitX || -28;
+                        this.targetOrbitY = data.orbitY || 38;
+                        this.victoryShown = false;
+                        if (this.renderer) {
+                            this.renderer.updateAllTransforms(false);
+                        }
+                        this._applyOrbit();
+                        this._updateUI();
+                        if (!this.isSolved && this.moveCount > 0 && this.elapsedMs > 0) {
+                            this.timerRunning = true;
+                            this.timerPaused = false;
+                            const startTime = performance.now() - this.elapsedMs;
+                            this.timerInterval = setInterval(() => {
+                                if (!this.timerPaused) {
+                                    this.elapsedMs = performance.now() - startTime;
+                                    this._updateTimerDisplay();
+                                }
+                            }, 50);
+                            document.getElementById('btnPause').textContent = '⏯ Pause';
+                        }
+                        return true;
+                    } catch (e) {
+                        return false;
+                    }
+                }
+
+                _loadBestTime() {
+                    this.bestTime = storage.get('bestTime', null);
+                }
+
+                _saveBestTime() {
+                    storage.set('bestTime', this.bestTime);
+                }
+            }
+
+            // ──────────────────────────────────────
+            // INIT
+            // ──────────────────────────────────────
+            const game = new GameManager();
+            const rotatorEl = document.getElementById('cubeRotator');
+            if (rotatorEl) {
+                game.init(rotatorEl);
+            }
+
+            const savedTheme = storage.get('theme', 'dark');
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            const btnDarkMode = document.getElementById('btnDarkMode');
+            if (btnDarkMode) btnDarkMode.textContent = savedTheme === 'dark' ? '🌙' : '☀️';
+
+            const savedSound = storage.get('soundEnabled', true);
+            audio.enabled = savedSound;
+            const btnSound = document.getElementById('btnSound');
+            if (btnSound) {
+                btnSound.textContent = audio.enabled ? '🔊' : '🔇';
+                if (audio.enabled) btnSound.classList.add('active-toggle');
+            }
+
+            const loaded = game.loadProgress();
+            if (!loaded) {
+                game.state.ensureInitialColors();
+                game.renderer?.updateAllTransforms(false);
+                game._updateUI();
+            }
+
+            setTimeout(() => {
+                CUBIE_SIZE = getCSSVar(CUBIE_SIZE_VAR);
+                CELL = getCSSVar(CELL_VAR);
+                CUBE_HALF = getCSSVar(CUBE_HALF_VAR);
+                if (game.renderer) game.renderer.updateAllTransforms(false);
+                game._applyOrbit();
+            }, 200);
+
+            console.log('🎲 Rubik\'s Cube ready!');
+        })();
+    </script>
+</body>
+</html>
